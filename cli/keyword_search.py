@@ -1,5 +1,6 @@
 import json
 import string
+from nltk.stem import PorterStemmer
 
 def search_command(query):
     result = []
@@ -21,7 +22,12 @@ def processed_text(text):
 def tokennization(text):
     text = processed_text(text)
     tokens = text.split()
-    return tokens
+    tokens = remove_stop_words(tokens)
+    stemmer = PorterStemmer()
+    stemmed_tokens = []
+    for token in tokens:
+        stemmed_tokens.append(stemmer.stem(token))
+    return stemmed_tokens
 
 def has_matching_token(query_tokens, title_tokens):
     for query_token in query_tokens:
@@ -29,3 +35,15 @@ def has_matching_token(query_tokens, title_tokens):
             if query_token in title_token:
                 return True
     return False
+
+def remove_stop_words(tokens):
+    with open("data/stopwords.txt") as f:
+        stop_words = f.read().splitlines()
+
+    filtered_tokens = []
+    for token in tokens:
+        if token not in stop_words:
+            filtered_tokens.append(token)
+    return filtered_tokens
+    
+    
