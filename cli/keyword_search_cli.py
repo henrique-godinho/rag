@@ -2,6 +2,7 @@
 
 import argparse
 from keyword_search import search_command
+from inverted_index import InvertedIndex
 
 
 def main() -> None:
@@ -11,6 +12,8 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Search movies using BM25")
     search_parser.add_argument("query", type=str, help="Search query")
 
+    build_parser = subparsers.add_parser("build", help="Save data to disk")
+
     args = parser.parse_args()
 
     match args.command:
@@ -19,6 +22,13 @@ def main() -> None:
             resutls = search_command(args.query)
             for i, res in enumerate(resutls, start=1):
                 print(f"{i}. {res}")
+        case "build":
+            ividx = InvertedIndex()
+            ividx.build()
+            ividx.save()
+            docs = ividx.get_documents('merida')
+            print(f"First document for token 'merida' = {docs[0]}")
+
         case _:
             parser.print_help()
     

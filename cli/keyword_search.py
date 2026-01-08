@@ -7,9 +7,8 @@ def search_command(query):
     with open('data/movies.json') as f:
         movies = json.load(f)
         for movie in movies["movies"]:
-            table = str.maketrans("", "", string.punctuation)
-            title_tokens = tokennization(movie["title"])
-            query_tokens = tokennization(query)
+            title_tokens = tokenization(movie["title"])
+            query_tokens = tokenization(query)
             if has_matching_token(query_tokens, title_tokens):
                 result.append(movie["title"])
     return result
@@ -19,7 +18,7 @@ def processed_text(text):
     text = text.translate(str.maketrans("", "", string.punctuation))
     return text
 
-def tokennization(text):
+def tokenization(text):
     text = processed_text(text)
     tokens = text.split()
     tokens = remove_stop_words(tokens)
