@@ -12,7 +12,7 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Search movies using BM25")
     search_parser.add_argument("query", type=str, help="Search query")
 
-    build_parser = subparsers.add_parser("build", help="Save data to disk")
+    subparsers.add_parser("build", help="Save data to disk")
 
     args = parser.parse_args()
 
