@@ -1,17 +1,63 @@
 import json
 import string
 from nltk.stem import PorterStemmer
+import pickle
+
+class InvertedIndex:
+    def __init__(self):
+        self.index = {}
+        self.docmap = {}
+
+    def __add_document(self, doc_id, text):
+        text = tokenization(text)
+        for item in text:
+            if item not in self.index:
+                self.index[item] = set()
+            self.index[item].add(doc_id)
+    
+    def get_documents(self, term):
+        docs_ids = self.index[term.lower()]
+        return sorted(docs_ids)
+    
+    def build(self):
+        with open("data/movies.json") as f:
+            movies = json.load(f)
+            for movie in movies["movies"]:
+                self.docmap[movie["id"]] = movie
+                text = f"{movie["title"]} {movie["description"]}"
+                self.__add_document(movie["id"], text)
+    
+    def save(self):
+        with open("cache/index.pkl", 'wb') as f:
+            pickle.dump(self.index, f)
+        with open("cache/docmap.pkl", 'wb') as f:
+            pickle.dump(self.docmap, f)
+    
+    def load(self):
+        try:
+            with open("cache/index.pkl", "rb") as f:
+                index = pickle.load(f)
+            with open("cache/docmap.pkl", "rb") as f:
+                docmap = pickle.load(f)
+        except:
+            raise FileExistsError
+        return index, docmap
+
 
 def search_command(query):
-    result = []
-    with open('data/movies.json') as f:
-        movies = json.load(f)
-        for movie in movies["movies"]:
-            title_tokens = tokenization(movie["title"])
-            query_tokens = tokenization(query)
-            if has_matching_token(query_tokens, title_tokens):
-                result.append(movie["title"])
-    return result
+    result = {}
+    invidx = InvertedIndex()
+    index, docmap = invidx.load()
+    query_tokens = tokenization(query)
+    for token in query_tokens:
+        if token in index:
+            doc_ids = index[token]
+            if token not in result:
+                result[token] = doc_ids
+
+    for k, v in result.items():
+        for item in v:
+            print(f"id:{item} title:{docmap[item]['title']}")
 
 def processed_text(text):
     text = text.lower()
@@ -45,4 +91,4 @@ def remove_stop_words(tokens):
             filtered_tokens.append(token)
     return filtered_tokens
     
-    
+
