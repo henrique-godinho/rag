@@ -28,10 +28,8 @@ class InvertedIndex:
         token = tokenization(term)
         if len(token) > 1:
             raise Exception("More than 1 token")
-        _,_, tf = self.load()
-        if tf == 0:
-            return tf
-        return tf[doc_id][term]
+        self.load()
+        return self.term_frequency[doc_id][term]
     
     def build(self):
         with open("data/movies.json") as f:
@@ -52,14 +50,13 @@ class InvertedIndex:
     def load(self):
         try:
             with open("cache/index.pkl", "rb") as f:
-                index = pickle.load(f)
+                self.index = pickle.load(f)
             with open("cache/docmap.pkl", "rb") as f:
-                docmap = pickle.load(f)
+                self.docmap = pickle.load(f)
             with open("cache/term_frequency.pkl", "rb") as f:
-                term_frequency = pickle.load(f)
+                self.term_frequency = pickle.load(f)
         except:
             raise FileExistsError
-        return index, docmap, term_frequency
 
 
 def search_command(query):
