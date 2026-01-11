@@ -2,11 +2,14 @@ import json
 import string
 from nltk.stem import PorterStemmer
 import pickle
+from collections import Counter
+
 
 class InvertedIndex:
     def __init__(self):
         self.index = {}
         self.docmap = {}
+        self.term_frequency = {}
 
     def __add_document(self, doc_id, text):
         text = tokenization(text)
@@ -14,10 +17,21 @@ class InvertedIndex:
             if item not in self.index:
                 self.index[item] = set()
             self.index[item].add(doc_id)
-    
+        if doc_id not in self.term_frequency:
+            self.term_frequency[doc_id] = Counter(text)
+
     def get_documents(self, term):
         docs_ids = self.index[term.lower()]
         return sorted(docs_ids)
+    
+    def get_tf(self, doc_id, term):
+        token = tokenization(term)
+        if len(token) > 1:
+            raise Exception("More than 1 token")
+        _,_, tf = self.load()
+        if tf == 0:
+            return tf
+        return tf[doc_id][term]
     
     def build(self):
         with open("data/movies.json") as f:
@@ -32,6 +46,8 @@ class InvertedIndex:
             pickle.dump(self.index, f)
         with open("cache/docmap.pkl", 'wb') as f:
             pickle.dump(self.docmap, f)
+        with open("cache/term_frequency.pkl", 'wb') as f:
+            pickle.dump(self.term_frequency, f)
     
     def load(self):
         try:
@@ -39,9 +55,11 @@ class InvertedIndex:
                 index = pickle.load(f)
             with open("cache/docmap.pkl", "rb") as f:
                 docmap = pickle.load(f)
+            with open("cache/term_frequency.pkl", "rb") as f:
+                term_frequency = pickle.load(f)
         except:
             raise FileExistsError
-        return index, docmap
+        return index, docmap, term_frequency
 
 
 def search_command(query):

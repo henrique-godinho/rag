@@ -11,6 +11,10 @@ def main() -> None:
     search_parser = subparsers.add_parser("search", help="Search movies using BM25")
     search_parser.add_argument("query", type=str, help="Search query")
 
+    tf_parse = subparsers.add_parser("tf", help="Returns Frequecy of term")
+    tf_parse.add_argument("doc_id", type=int, help="document Id")
+    tf_parse.add_argument("term", type=str, help="term")
+
     subparsers.add_parser("build", help="Save data to disk")
 
     args = parser.parse_args()
@@ -23,6 +27,9 @@ def main() -> None:
             ividx = InvertedIndex()
             ividx.build()
             ividx.save()
+        case "tf":
+            ividx = InvertedIndex()
+            print(ividx.get_tf(args.doc_id, args.term))
         case _:
             parser.print_help()
     
