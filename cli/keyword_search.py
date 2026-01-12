@@ -3,7 +3,7 @@ import string
 from nltk.stem import PorterStemmer
 import pickle
 from collections import Counter
-
+import math
 
 class InvertedIndex:
     def __init__(self):
@@ -57,6 +57,15 @@ class InvertedIndex:
                 self.term_frequency = pickle.load(f)
         except:
             raise FileExistsError
+        
+    def idf(self, term):
+        self.load()
+        tokens = tokenization(term)
+        if len(tokens) != 1:
+            raise Exception("invalid term length")
+        token = tokens[0]
+        idf = math.log((len(self.docmap) + 1) / (len(self.index[token]) +1))
+        return idf
 
 
 def search_command(query):

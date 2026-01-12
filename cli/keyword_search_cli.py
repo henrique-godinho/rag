@@ -2,6 +2,7 @@
 
 import argparse
 from keyword_search import search_command, InvertedIndex
+import math
 
 
 def main() -> None:
@@ -14,6 +15,9 @@ def main() -> None:
     tf_parse = subparsers.add_parser("tf", help="Returns Frequecy of term")
     tf_parse.add_argument("doc_id", type=int, help="document Id")
     tf_parse.add_argument("term", type=str, help="term")
+
+    idf = subparsers.add_parser("idf", help="Returns frequency score")
+    idf.add_argument("term", type=str, help="term to search")
 
     subparsers.add_parser("build", help="Save data to disk")
 
@@ -30,6 +34,11 @@ def main() -> None:
         case "tf":
             ividx = InvertedIndex()
             print(ividx.get_tf(args.doc_id, args.term))
+        case "idf":
+            ividx = InvertedIndex()
+            ividx.load()
+            idf = ividx.idf(args.term)
+            print(f"Inverse document frequency of '{args.term}': {idf:.2f}")
         case _:
             parser.print_help()
     
