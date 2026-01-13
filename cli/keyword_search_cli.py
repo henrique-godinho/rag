@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
-from keyword_search import search_command, InvertedIndex, tfidf_command
+from keyword_search import search_command, InvertedIndex, tfidf_command, bm25_idf_command
 import math
 
 
@@ -22,6 +22,10 @@ def main() -> None:
     tfidf = subparsers.add_parser("tfidf", help="Returs tf-idf score")
     tfidf.add_argument("doc_id", type=int, help="term to search")
     tfidf.add_argument("term", type=str, help="document id")
+
+    bm25 = subparsers.add_parser("bm25idf", help="returns bm25 score for a term")
+    bm25.add_argument("term", type=str, help="term to get bm25 for")
+
 
     subparsers.add_parser("build", help="Save data to disk")
 
@@ -46,6 +50,9 @@ def main() -> None:
         case "tfidf":
             tfidf = tfidf_command(args.term, args.doc_id)
             print(f"TF-IDF score of '{args.term}' in document '{args.doc_id}': {tfidf:.2f}")
+        case "bm25idf":
+            bm25 = bm25_idf_command(args.term)
+            print(f"BM25 IDF score of '{args.term}': {bm25:.2f}")
         case _:
             parser.print_help()
     

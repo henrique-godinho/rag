@@ -58,6 +58,15 @@ class InvertedIndex:
         except:
             raise FileExistsError
         
+    def get_bm25_idf(self, term):
+        self.load()
+        tokens = tokenization(term)
+        if len(tokens) != 1:
+            raise Exception("invalid term length for bm25")
+        token = tokens[0]
+        bm25 = math.log((len(self.docmap) - len(self.index[token]) + 0.5) / (len(self.index[token]) + 0.5) +1)
+        return bm25
+        
     def idf(self, term):
         self.load()
         tokens = tokenization(term)
@@ -66,6 +75,11 @@ class InvertedIndex:
         token = tokens[0]
         idf = math.log((len(self.docmap) + 1) / (len(self.index[token]) +1))
         return idf
+
+def bm25_idf_command(term):
+    invindex = InvertedIndex()
+    bm25 = invindex.get_bm25_idf(term)
+    return bm25
 
 def tfidf_command(term, doc_id):
     invindx = InvertedIndex()
