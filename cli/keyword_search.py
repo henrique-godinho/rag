@@ -67,6 +67,12 @@ class InvertedIndex:
         idf = math.log((len(self.docmap) + 1) / (len(self.index[token]) +1))
         return idf
 
+def tfidf_command(term, doc_id):
+    invindx = InvertedIndex()
+    tf = invindx.get_tf(doc_id, term)
+    idf = invindx.idf(term)
+    return tf * idf
+
 
 def search_command(query):
     result = {}

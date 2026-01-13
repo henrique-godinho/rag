@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
-from keyword_search import search_command, InvertedIndex
+from keyword_search import search_command, InvertedIndex, tfidf_command
 import math
 
 
@@ -18,6 +18,10 @@ def main() -> None:
 
     idf = subparsers.add_parser("idf", help="Returns frequency score")
     idf.add_argument("term", type=str, help="term to search")
+
+    tfidf = subparsers.add_parser("tfidf", help="Returs tf-idf score")
+    tfidf.add_argument("doc_id", type=int, help="term to search")
+    tfidf.add_argument("term", type=str, help="document id")
 
     subparsers.add_parser("build", help="Save data to disk")
 
@@ -39,6 +43,9 @@ def main() -> None:
             ividx.load()
             idf = ividx.idf(args.term)
             print(f"Inverse document frequency of '{args.term}': {idf:.2f}")
+        case "tfidf":
+            tfidf = tfidf_command(args.term, args.doc_id)
+            print(f"TF-IDF score of '{args.term}' in document '{args.doc_id}': {tfidf:.2f}")
         case _:
             parser.print_help()
     
