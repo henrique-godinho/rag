@@ -25,11 +25,12 @@ class InvertedIndex:
         return sorted(docs_ids)
     
     def get_tf(self, doc_id, term):
-        token = tokenization(term)
-        if len(token) > 1:
+        tokens = tokenization(term)
+        if len(tokens) > 1:
             raise Exception("More than 1 token")
         self.load()
-        return self.term_frequency[doc_id][term]
+        token = tokens[0]
+        return self.term_frequency[doc_id][token]
     
     def build(self):
         with open("data/movies.json") as f:
@@ -75,6 +76,16 @@ class InvertedIndex:
         token = tokens[0]
         idf = math.log((len(self.docmap) + 1) / (len(self.index[token]) +1))
         return idf
+    
+    def get_bm25_tf(self, doc_id, term, k1=1.5):
+        tf = self.get_tf(doc_id, term)
+        bm25_tf = (tf * (k1 + 1)) / (tf + k1)
+        return bm25_tf
+
+def bm25_tf_command(doc_id, term, k1=1.5):
+    invindex = InvertedIndex()
+    return invindex.get_bm25_tf(doc_id, term, k1)
+
 
 def bm25_idf_command(term):
     invindex = InvertedIndex()
