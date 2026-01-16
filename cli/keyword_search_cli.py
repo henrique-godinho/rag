@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
-from keyword_search import search_command, InvertedIndex, tfidf_command, bm25_idf_command, bm25_tf_command
+from keyword_search import search_command, InvertedIndex, tfidf_command, bm25_idf_command, bm25_tf_command, bm25_search_command
 import math
 
 
@@ -27,9 +27,15 @@ def main() -> None:
     bm25_tf_parser.add_argument("doc_id", type=int, help="Document ID")
     bm25_tf_parser.add_argument("term", type=str, help="Term to get BM25 TF score for")
     bm25_tf_parser.add_argument("k1", type=float, nargs='?', default=1.5, help="Tunable BM25 K1 parameter")
+    bm25_tf_parser.add_argument("b", type=float, nargs='?', default=0.75, help="Tunable BM25 b parameter")
+
+    bm25search_parser = subparsers.add_parser("bm25search", help="Search movies using full BM25 scoring")
+    bm25search_parser.add_argument("query", type=str, help="Search query")
+    bm25search_parser.add_argument("--limit", type=int, nargs='?', default=5, help="limit number of docs to return")
 
     bm25 = subparsers.add_parser("bm25idf", help="returns bm25 score for a term")
     bm25.add_argument("term", type=str, help="term to get bm25 for")
+
 
 
     subparsers.add_parser("build", help="Save data to disk")
@@ -61,6 +67,10 @@ def main() -> None:
         case "bm25tf":
             bm25tf = bm25_tf_command(args.doc_id, args.term, args.k1)
             print(f"BM25 TF score of '{args.term}' in document '{args.doc_id}': {bm25tf:.2f}")
+        case "bm25search":
+            search = bm25_search_command(args.query, args.limit)
+            for i , (k, v) in enumerate(search.items(), start=1):
+                print(f"{i}. ({k}) {v[0]} - Score: {v[1]:.2f}")
         case _:
             parser.print_help()
     

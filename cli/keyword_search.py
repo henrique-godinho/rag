@@ -10,9 +10,12 @@ class InvertedIndex:
         self.index = {}
         self.docmap = {}
         self.term_frequency = {}
+        self.doc_lengths = {}
 
     def __add_document(self, doc_id, text):
         text = tokenization(text)
+        doc_len = len(text)
+        self.doc_lengths[doc_id] = doc_len
         for item in text:
             if item not in self.index:
                 self.index[item] = set()
@@ -28,7 +31,6 @@ class InvertedIndex:
         tokens = tokenization(term)
         if len(tokens) > 1:
             raise Exception("More than 1 token")
-        self.load()
         token = tokens[0]
         return self.term_frequency[doc_id][token]
     
@@ -47,6 +49,8 @@ class InvertedIndex:
             pickle.dump(self.docmap, f)
         with open("cache/term_frequency.pkl", 'wb') as f:
             pickle.dump(self.term_frequency, f)
+        with open("cache/doc_lengths.pkl", "wb") as f:
+            pickle.dump(self.doc_lengths, f)
     
     def load(self):
         try:
@@ -56,11 +60,12 @@ class InvertedIndex:
                 self.docmap = pickle.load(f)
             with open("cache/term_frequency.pkl", "rb") as f:
                 self.term_frequency = pickle.load(f)
+            with open("cache/doc_lengths.pkl", "rb") as f:
+                self.doc_lengths = pickle.load(f)
         except:
             raise FileExistsError
         
     def get_bm25_idf(self, term):
-        self.load()
         tokens = tokenization(term)
         if len(tokens) != 1:
             raise Exception("invalid term length for bm25")
@@ -69,7 +74,6 @@ class InvertedIndex:
         return bm25
         
     def idf(self, term):
-        self.load()
         tokens = tokenization(term)
         if len(tokens) != 1:
             raise Exception("invalid term length")
@@ -77,14 +81,51 @@ class InvertedIndex:
         idf = math.log((len(self.docmap) + 1) / (len(self.index[token]) +1))
         return idf
     
-    def get_bm25_tf(self, doc_id, term, k1=1.5):
+    def get_bm25_tf(self, doc_id, term, k1=1.5, b=0.75):
         tf = self.get_tf(doc_id, term)
-        bm25_tf = (tf * (k1 + 1)) / (tf + k1)
+        avg_doc_len = self.__get_avg_doc_length()
+        length_norm = 1 - b + b * (self.doc_lengths[doc_id] / avg_doc_len)
+        bm25_tf = (tf * (k1 + 1)) / (tf + k1 * length_norm)
         return bm25_tf
+    
+    def __get_avg_doc_length(self):
+        sum = 0
+        if len(self.doc_lengths) == 0:
+            return 0.0
+        for doc in self.doc_lengths.values():
+            sum += doc
+        return sum / len(self.doc_lengths)
+    
+    def bm25(self, doc_id, term):
+        tf = self.get_bm25_tf(doc_id, term)
+        idf = self.get_bm25_idf(term)
+        return tf * idf
+    
+    def bm25_search(self, query, limit):
+        tokens = tokenization(query)
+        scores = {}
+        for token in tokens:
+            ids = self.get_documents(token)
+            for id in ids:
+                if id not in scores:
+                    scores[id] = 0.0
+                scores[id] += self.bm25(id, token)
+        sorted_ids = sorted(scores, key=scores.get, reverse=True)
+        top_limit = sorted_ids[:limit]
+        results = {}
+        for id in top_limit:
+            results[id] = (self.docmap[id]["title"], scores[id])
+        return results
 
-def bm25_tf_command(doc_id, term, k1=1.5):
+def bm25_search_command(term, limit=5):
     invindex = InvertedIndex()
-    return invindex.get_bm25_tf(doc_id, term, k1)
+    invindex.load()
+    return invindex.bm25_search(term, limit)
+
+
+def bm25_tf_command(doc_id, term, k1=1.5, b=0.75):
+    invindex = InvertedIndex()
+    return invindex.get_bm25_tf(doc_id, term, k1, b)
 
 
 def bm25_idf_command(term):
