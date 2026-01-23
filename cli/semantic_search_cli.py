@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
-from semantic_search import verify_model, embed_text, verify_embeddings, embed_query_text, search, chunk_command
+from semantic_search import verify_model, embed_text, verify_embeddings, embed_query_text, search, chunk_command, semantic_chunk_command
 
 def main():
     parser = argparse.ArgumentParser(description="Semantic Search CLI")
@@ -24,6 +24,11 @@ def main():
     chunk_parser.add_argument("text", type=str, help="text to chunk")
     chunk_parser.add_argument("--chunk-size", type=int, default=200)
     chunk_parser.add_argument("--overlap", type=int, default=0)
+
+    semantic_chunk = subparsers.add_parser("semantic_chunk", help="use semantic chunk instead of word based")
+    semantic_chunk.add_argument("text", type=str, help="text to chunk")
+    semantic_chunk.add_argument("--max-chunk-size", type=int, default=0)
+    semantic_chunk.add_argument("--overlap", type=int, default=0)
     
     args = parser.parse_args()
 
@@ -40,6 +45,8 @@ def main():
             search(args.search, args.limit)
         case "chunk":
             chunk_command(args.text, args.chunk_size, args.overlap)
+        case "semantic_chunk":
+            semantic_chunk_command(args.text, args.max_chunk_size, args.overlap)
         case _:
             parser.print_help()
 

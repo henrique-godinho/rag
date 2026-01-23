@@ -2,6 +2,7 @@ from sentence_transformers import SentenceTransformer
 import numpy as np
 import os
 import json
+import re
 
 class SemanticSearch:
     def __init__(self, model_name="all-MiniLM-L6-v2"):
@@ -52,6 +53,20 @@ class SemanticSearch:
         for item in similarity_score:
             result.append({"score": item[0], "title": item[1]["title"], "description": item[1]["description"]})
         return result[:limit]
+
+
+def semantic_chunk_command(text, max_chunk_size, overlap):
+    chunks = re.split(r"(?<=[.!?])\s+", text)
+    result = []
+    while len(chunks) > overlap:
+        string = " ".join(chunks[:max_chunk_size])
+        result.append(string)
+        del chunks[:max_chunk_size - overlap]
+    
+    print(f"Semantically chunking {len(text)} characters")
+    for i in range(len(result)):
+        print(f"{i + 1}. {result[i]}")    
+
 
 def chunk_command(text, chunk_size, overlap):
     chunk = text.split()
