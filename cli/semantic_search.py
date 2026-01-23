@@ -53,6 +53,20 @@ class SemanticSearch:
             result.append({"score": item[0], "title": item[1]["title"], "description": item[1]["description"]})
         return result[:limit]
 
+def chunk_command(text, chunk_size, overlap):
+    chunk = text.split()
+    result = []
+
+    while len(chunk) > overlap:
+        string = " ".join(chunk[:chunk_size])
+        result.append(string)
+        del chunk[:chunk_size - overlap]
+    print(f"Chunking {len(text)} characters")
+    for i in range(len(result)):
+        print(f"{i + 1}. {result[i]}")
+    
+
+
 def search(query, limit=5):
     ss = verify_embeddings()
     result = ss.search(query, limit)
