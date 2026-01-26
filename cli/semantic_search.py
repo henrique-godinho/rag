@@ -56,12 +56,18 @@ class SemanticSearch:
 
 
 def semantic_chunk(text, max_chunk_size, overlap):
-    chunks = re.split(r"(?<=[.!?])\s+", text)
+    strip_text = text.strip()
+    if strip_text == "":
+        return []
+    chunks = re.split(r"(?<=[.!?])\s+", strip_text)
     result = []
     while len(chunks) > overlap:
         string = " ".join(chunks[:max_chunk_size])
         result.append(string)
         del chunks[:max_chunk_size - overlap]
+    if len(chunks) > 0:
+        string = " ".join(chunks[:])
+        result.append(string)
     return result
 
 def semantic_chunk_command(text, max_chunk_size, overlap):
@@ -187,6 +193,46 @@ class ChunkedSemanticSearch(SemanticSearch):
             return self.chunk_embeddings
         else:
             return self.build_chunk_embeddings(documents)
+        
+    def search_chunks(self, query, limit):
+        query_embedding = self.generate_embedding(query)
+        chunk_scores = []
+        for chunk_idx, item in enumerate(self.chunk_embeddings):
+            cosine = cosine_similarity(item, query_embedding)
+            metadata = self.chunk_metadata[chunk_idx]
+            movie_idx = metadata["movie_idx"]
+            chunk_scores.append({
+                "chunk_idx": chunk_idx,
+                "movie_idx": movie_idx,
+                "score": cosine
+            })
+        movie_scores = {}
+        for chunk in chunk_scores:
+            movie_idx = chunk["movie_idx"]
+            score = chunk["score"]
+
+            if movie_idx not in movie_scores or score > movie_scores[movie_idx]:
+                movie_scores[movie_idx] = score
+            
+        sorted_movies = sorted(
+            movie_scores.items(),
+            key=lambda x: x[1],
+            reverse=True,
+        )
+        top_movies = sorted_movies[:limit]
+        results = []
+        for movie_idx, score in top_movies:
+            doc = self.documents[movie_idx]
+            results.append({
+                "id": doc["id"],
+                "title": doc["title"],
+                "document": doc["description"][:100],
+                "score": round(score, 4),
+                "metadata": doc.get("metadata") or {}
+            })
+        return results
+
+
 
 def embed_chunks_command():
     documents = []
@@ -197,3 +243,16 @@ def embed_chunks_command():
     css = ChunkedSemanticSearch()
     embeddings = css.load_or_create_chunk_embeddings(documents)
     print(f"Generated {len(embeddings)} chunked embeddings")
+
+def search_chunked_command(query, limit):
+    documents = []
+    with open("data/movies.json") as f:
+        movies = json.load(f)
+        for movie in movies["movies"]:
+            documents.append(movie)
+    css = ChunkedSemanticSearch()
+    css.load_or_create_chunk_embeddings(documents)
+    results = css.search_chunks(query, limit)
+    for i, movie in enumerate(results):
+        print(f"\n{i}. {movie["title"]} (score: {movie["score"]:.4f})")
+        print(f"     {movie["document"]}...")
