@@ -1,6 +1,6 @@
 import argparse
 
-from hybrid_search import normalize_command
+from hybrid_search import normalize_command, hybrid_search_command
 
 def main():
     parser = argparse.ArgumentParser(description="Hybrid Search CLI")
@@ -9,6 +9,11 @@ def main():
     normalise_parser = sub_parser.add_parser("normalize", help="normalise scores with min max")
     normalise_parser.add_argument("scores", type=float, nargs="+", help="list of score to normalise")
 
+    weighted_search_parser = sub_parser.add_parser("weighted-search", help="search using alpha for weight")
+    weighted_search_parser.add_argument("query", type=str, help="query to search")
+    weighted_search_parser.add_argument("--alpha", type=float, default=0.5, help="alpha number")
+    weighted_search_parser.add_argument("--limit", type=int, default=5, help="limit return")
+
     args = parser.parse_args()
 
     match args.command:
@@ -16,6 +21,14 @@ def main():
             normalized = normalize_command(args.scores)
             for score in normalized:
                 print(f"* {score:.4f}")
+        case "weighted-search":
+            result = hybrid_search_command(args.query, args.alpha, args.limit)
+            for i, res in enumerate(result["results"], 1):
+                print(f"{i}. {res['title']}")
+                print(f"   Hybrid Score: {res['score']:.3f}")
+                print(f"   BM25: {res['bm25_score']:.3f}, Semantic: {res['semantic_score']:.3f}")
+                print(f"   {res['document'][:100]}...")
+                print()
         case _:
             parser.print_help()
 
