@@ -1,6 +1,6 @@
 import argparse
 
-from hybrid_search import normalize_command, hybrid_search_command
+from hybrid_search import normalize_command, hybrid_search_command, rrf_search_command
 
 def main():
     parser = argparse.ArgumentParser(description="Hybrid Search CLI")
@@ -13,6 +13,11 @@ def main():
     weighted_search_parser.add_argument("query", type=str, help="query to search")
     weighted_search_parser.add_argument("--alpha", type=float, default=0.5, help="alpha number")
     weighted_search_parser.add_argument("--limit", type=int, default=5, help="limit return")
+
+    rrf_search_parser = sub_parser.add_parser("rrf-search", help="ranked search")
+    rrf_search_parser.add_argument("query", type=str, help="query to search")
+    rrf_search_parser.add_argument("-k", type=int, default=60, help="weight")
+    rrf_search_parser.add_argument("--limit", type=int, default=5)
 
     args = parser.parse_args()
 
@@ -28,6 +33,14 @@ def main():
                 print(f"   Hybrid Score: {res['score']:.3f}")
                 print(f"   BM25: {res['bm25_score']:.3f}, Semantic: {res['semantic_score']:.3f}")
                 print(f"   {res['document'][:100]}...")
+                print()
+        case "rrf-search":
+            result = rrf_search_command(args.query, args.k, args.limit)
+            for i, res in enumerate(result, 1):
+                print(f"{i}. {res['title']}")
+                print(f"RRF Score: {res['rrf_score']:.3f}")
+                print(f"BM25 Rank: {res['bm25_rank']}, Semantic Rank: {res['semantic_rank']}")
+                print(f"{res['document']}")
                 print()
         case _:
             parser.print_help()

@@ -48,7 +48,6 @@ class HybridSearch:
             if doc_id not in combined:
                 combined[doc_id] = {
                     "title": result["title"],
-                    # you'll set bm25_score to 0.0 if there was no BM25 hit
                     "bm25_score": 0.0,
                 }
 
@@ -61,11 +60,10 @@ class HybridSearch:
             semantic = data.get("semantic_score", 0.0)
             hybrid = alpha * bm25 + (1 - alpha) * semantic
 
-            # build a result dict with id, title, document, and the three scores
             results.append({
                 "id": doc_id,
                 "title": data["title"],
-                "document": data.get("document", ""),  # might not exist from BM25-only
+                "document": data.get("document", ""),
                 "score": hybrid,
                 "bm25_score": bm25,
                 "semantic_score": semantic,
@@ -77,7 +75,63 @@ class HybridSearch:
 
         
     def rrf_search(self, query, k, limit=10):
-        raise NotImplemented("RRF hybrid search is not implemented yet.")
+        bm25_search = self._bm25_search(query, limit * 500)
+        semantic_search = self.semantic_search.search_chunks(query, limit * 500)
+        by_id = {}
+
+        for rank, (doc_id, (title, score)) in enumerate(bm25_search.items(), start=1):
+            if doc_id not in by_id:
+                by_id[doc_id] = {
+                    "title": title,
+                    "document": None,
+                    "bm25_rank": rank,
+                    "semantic_rank": None,
+                    "rrf_score": 0.0,
+                }
+            if by_id[doc_id]["bm25_rank"] is None:
+                by_id[doc_id]["bm25_rank"] = rank
+            by_id[doc_id]["rrf_score"] += rrf_score(rank, k)
+
+        for rank, result in enumerate(semantic_search, start=1):
+            doc_id = result["id"]
+            title = result["title"]
+            document = result["document"]
+            if doc_id not in by_id:
+                by_id[doc_id] = {
+                    "title": title,
+                    "document": document,
+                    "bm25_rank": None,
+                    "semantic_rank": rank,
+                    "rrf_score": 0.0,
+                }
+            if by_id[doc_id]["semantic_rank"] is None:
+                by_id[doc_id]["semantic_rank"] = rank
+            by_id[doc_id]["rrf_score"] += rrf_score(rank, k)
+
+        items = list(by_id.items())
+        sorted_items = sorted(items, key=lambda x: x[1]["rrf_score"], reverse=True)
+        search_results = []
+        for doc_id, data in sorted_items:
+            search_results.append({
+                "id": doc_id,
+                "title": data["title"],
+                "document": data["document"],
+                "rrf_score": data["rrf_score"],
+                "bm25_rank": data["bm25_rank"],
+                "semantic_rank": data["semantic_rank"],
+            })
+        return search_results[:limit]
+
+
+def rrf_search_command(query, k, limit):
+    documents = []
+    with open("data/movies.json") as f:
+        movies = json.load(f)
+        for movie in movies["movies"]:
+            documents.append(movie)
+    hs = HybridSearch(documents)
+    results = hs.rrf_search(query, k, limit)
+    return results
 
 def normalize_command(scores):
     if not scores:
@@ -110,3 +164,6 @@ def hybrid_search_command(query, alpha, limit):
 
 def hybrid_score(bm25_score, semantic_score, alpha=0.5):
     return alpha * bm25_score + (1 - alpha) * semantic_score
+
+def rrf_score(rank, k=60):
+    return 1 / (k + rank)
