@@ -1,8 +1,10 @@
 import os
-
 from keyword_search import InvertedIndex
 from semantic_search import ChunkedSemanticSearch
 import json
+from dotenv import load_dotenv
+from google import genai
+from test_gemini import enhance_llm
 
 class HybridSearch:
     def __init__(self, documents):
@@ -123,15 +125,21 @@ class HybridSearch:
         return search_results[:limit]
 
 
-def rrf_search_command(query, k, limit):
+def rrf_search_command(query, k, limit, enhance):
     documents = []
     with open("data/movies.json") as f:
         movies = json.load(f)
         for movie in movies["movies"]:
             documents.append(movie)
     hs = HybridSearch(documents)
-    results = hs.rrf_search(query, k, limit)
+    if enhance:
+        response = enhance_llm(query, enhance)
+        print(f"Enhanced query ({enhance}): '{query}' -> '{response.text}'\n")
+        results = hs.rrf_search(response.text, k, limit)
+    else:
+        results = hs.rrf_search(query, k, limit)
     return results
+
 
 def normalize_command(scores):
     if not scores:

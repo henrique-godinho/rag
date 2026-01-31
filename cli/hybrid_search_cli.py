@@ -18,6 +18,7 @@ def main():
     rrf_search_parser.add_argument("query", type=str, help="query to search")
     rrf_search_parser.add_argument("-k", type=int, default=60, help="weight")
     rrf_search_parser.add_argument("--limit", type=int, default=5)
+    rrf_search_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Query enhancement method")
 
     args = parser.parse_args()
 
@@ -35,7 +36,7 @@ def main():
                 print(f"   {res['document'][:100]}...")
                 print()
         case "rrf-search":
-            result = rrf_search_command(args.query, args.k, args.limit)
+            result = rrf_search_command(args.query, args.k, args.limit, args.enhance)
             for i, res in enumerate(result, 1):
                 print(f"{i}. {res['title']}")
                 print(f"RRF Score: {res['rrf_score']:.3f}")

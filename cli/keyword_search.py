@@ -24,7 +24,7 @@ class InvertedIndex:
             self.term_frequency[doc_id] = Counter(text)
 
     def get_documents(self, term):
-        docs_ids = self.index[term.lower()]
+        docs_ids = self.index.get(term.lower(), [])
         return sorted(docs_ids)
     
     def get_tf(self, doc_id, term):
