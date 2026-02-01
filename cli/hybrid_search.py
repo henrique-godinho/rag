@@ -4,7 +4,7 @@ from semantic_search import ChunkedSemanticSearch
 import json
 from dotenv import load_dotenv
 from google import genai
-from test_gemini import enhance_llm
+from test_gemini import enhance_llm, rerank_llm
 
 class HybridSearch:
     def __init__(self, documents):
@@ -125,19 +125,30 @@ class HybridSearch:
         return search_results[:limit]
 
 
-def rrf_search_command(query, k, limit, enhance):
+def rrf_search_command(query, k, limit, enhance, rerank):
     documents = []
     with open("data/movies.json") as f:
         movies = json.load(f)
         for movie in movies["movies"]:
             documents.append(movie)
     hs = HybridSearch(documents)
+
+    search_query = query
     if enhance:
         response = enhance_llm(query, enhance)
         print(f"Enhanced query ({enhance}): '{query}' -> '{response.text}'\n")
-        results = hs.rrf_search(response.text, k, limit)
-    else:
-        results = hs.rrf_search(query, k, limit)
+        search_query = response.text
+    
+    if rerank:
+        results = hs.rrf_search(search_query, k, limit * 5)
+        for result in results:
+            result["rerank_score"] = 0.0
+        reranked_results = rerank_llm(search_query, results, rerank)
+        reranked_results.sort(key=lambda x: x["rerank_score"], reverse=True)
+        return reranked_results[:limit]
+    
+    results = hs.rrf_search(search_query, k, limit)
+
     return results
 
 

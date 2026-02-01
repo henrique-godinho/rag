@@ -1,10 +1,12 @@
 import os
 from dotenv import load_dotenv
 from google import genai
+import time
 
 load_dotenv()
 api_key = os.environ.get("KEY")
 client = genai.Client(api_key=api_key)
+model = "gemini-2.5-flash"
 
 def enhance_llm(query, option):
     match option:
@@ -17,7 +19,7 @@ def enhance_llm(query, option):
 
                 If no errors, return the original query.
                 Corrected:"""
-            response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+            response = client.models.generate_content(model=model, contents=prompt)
             return response
         
         case "rewrite":
@@ -39,7 +41,7 @@ def enhance_llm(query, option):
                     - "scary movie with bear from few years ago" -> "bear horror movie 2015-2020"
 
                     Rewritten query:"""
-            response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+            response = client.models.generate_content(model=model, contents=prompt)
             return response
         
         case "expand":
@@ -57,5 +59,36 @@ def enhance_llm(query, option):
 
                     Query: "{query}"
                     """
-            response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+            response = client.models.generate_content(model=model, contents=prompt)
             return response
+
+def rerank_llm(query, results, option):
+    match option:
+        case "individual":
+            for doc in results:
+                prompt = f"""Rate how well this movie matches the search query.
+
+                    Query: "{query}"
+                    Movie: {doc.get("title", "")} - {doc.get("document", "")}
+
+                    Consider:
+                    - Direct relevance to query
+                    - User intent (what they're looking for)
+                    - Content appropriateness
+
+                    Rate 0-10 (10 = perfect match).
+                    Give me ONLY the number in your response, no other text or explanation.
+
+                    Score:"""
+                try:
+                    response = client.models.generate_content(model=model, contents=prompt)
+                    doc["rerank_score"] = float(response.text.strip())
+                    print(f"Scored '{doc.get('title', 'Unknown')}': {doc['rerank_score']}")  # Debug
+                except Exception as e:
+                    print(f"Error scoring document: {e}")
+                    doc["rerank_score"] = 0.0  # Fallback score
+                time.sleep(3)
+            return results
+        
+        case "batch":
+            return
