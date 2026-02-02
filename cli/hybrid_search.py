@@ -80,12 +80,17 @@ class HybridSearch:
         bm25_search = self._bm25_search(query, limit * 500)
         semantic_search = self.semantic_search.search_chunks(query, limit * 500)
         by_id = {}
-
+        
         for rank, (doc_id, (title, score)) in enumerate(bm25_search.items(), start=1):
+            found_document = None
+            for doc in self.documents:
+                if doc["id"] == doc_id:
+                    found_document = doc
+                    break
             if doc_id not in by_id:
                 by_id[doc_id] = {
                     "title": title,
-                    "document": None,
+                    "document": found_document,
                     "bm25_rank": rank,
                     "semantic_rank": None,
                     "rrf_score": 0.0,
@@ -140,12 +145,29 @@ def rrf_search_command(query, k, limit, enhance, rerank):
         search_query = response.text
     
     if rerank:
-        results = hs.rrf_search(search_query, k, limit * 5)
-        for result in results:
-            result["rerank_score"] = 0.0
-        reranked_results = rerank_llm(search_query, results, rerank)
-        reranked_results.sort(key=lambda x: x["rerank_score"], reverse=True)
-        return reranked_results[:limit]
+        match rerank:
+            case "individual":
+                results = hs.rrf_search(search_query, k, limit * 5)
+                for res in results:
+                    res["rerank_score"] = 0.0
+                reranked_results = rerank_llm(search_query, results, rerank)
+                reranked_results.sort(key=lambda x: x["rerank_score"], reverse=True)
+                return reranked_results[:limit]
+            case "batch":
+                results = hs.rrf_search(search_query, k, limit * 5)
+                batch = ""
+                for res in results:
+                    res["rerank_rank"] = limit + 1
+                    batch += f"Title: {res["title"]} Id: {res["id"]}, description: {res["document"]["description"]}\n"
+                reranked_results = json.loads(rerank_llm(query, batch, rerank))
+                for res in results:
+                    if res["id"] in reranked_results:
+                        res["rerank_rank"] = reranked_results.index(res["id"]) + 1
+                results.sort(key=lambda x: x["rerank_rank"], reverse=False)
+                return results[:limit]
+
+
+
     
     results = hs.rrf_search(search_query, k, limit)
 

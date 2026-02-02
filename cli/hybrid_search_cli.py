@@ -39,11 +39,17 @@ def main():
             result = rrf_search_command(args.query, args.k, args.limit, args.enhance, args.rerank_method)
             for i, res in enumerate(result, 1):
                 print(f"{i}. {res['title']}")
-                if args.rerank_method:
+                if args.rerank_method == "individual":
                     print(f"Rerank Score: {res["rerank_score"]:.3f}/10")
                     print(f"RRF Score: {res['rrf_score']:.3f}")
                     print(f"BM25 Rank: {res['bm25_rank']}, Semantic Rank: {res['semantic_rank']}")
                     print(f"{res['document']}")
+                    print()
+                elif args.rerank_method == "batch":
+                    print(f"Rerank Rank: {i}")
+                    print(f"RRF Score: {res['rrf_score']:.3f}")
+                    print(f"BM25 Rank: {res['bm25_rank']}, Semantic Rank: {res['semantic_rank']}")
+                    print(f"{res['document']["description"]}")
                     print()
                 else:
                     print(f"RRF Score: {res['rrf_score']:.3f}")

@@ -91,4 +91,20 @@ def rerank_llm(query, results, option):
             return results
         
         case "batch":
-            return
+            prompt = f"""Rank these movies by relevance to the search query.
+
+                    Query: "{query}"
+
+                    Movies:
+                    {results}
+
+                    
+                    DO NOT include any introductory setences OR any other text before the json list.
+                    
+                    Return ONLY the IDs in order of relevance (best match first). 
+                    Return a valid JSON list, nothing else. For example:
+
+                    [75, 12, 34, 2, 1]
+                    """
+            response = client.models.generate_content(model=model, contents=prompt)
+            return response.text
