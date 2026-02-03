@@ -2,9 +2,8 @@ import os
 from keyword_search import InvertedIndex
 from semantic_search import ChunkedSemanticSearch
 import json
-from dotenv import load_dotenv
-from google import genai
 from test_gemini import enhance_llm, rerank_llm
+from sentence_transformers import CrossEncoder
 
 class HybridSearch:
     def __init__(self, documents):
@@ -165,10 +164,20 @@ def rrf_search_command(query, k, limit, enhance, rerank):
                         res["rerank_rank"] = reranked_results.index(res["id"]) + 1
                 results.sort(key=lambda x: x["rerank_rank"], reverse=False)
                 return results[:limit]
-
-
-
-    
+            case "cross_encoder":
+                results = hs.rrf_search(query, k, limit * 5)
+                pairs = []
+                for res in results:
+                    pairs.append([query, f"{res.get('title', '')} - {res.get('document', '')}"])
+                    res["cross_encoder_score"] = 0.0
+                cross_encoder = CrossEncoder("cross-encoder/ms-marco-TinyBERT-L2-v2")
+                scores = cross_encoder.predict(pairs)
+                for i, res in enumerate(results):
+                    res["cross_encoder_score"] = scores[i]
+                results.sort(key=lambda x: x["cross_encoder_score"], reverse=True)
+                return results[:limit]
+                
+                    
     results = hs.rrf_search(search_query, k, limit)
 
     return results

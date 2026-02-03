@@ -19,7 +19,7 @@ def main():
     rrf_search_parser.add_argument("-k", type=int, default=60, help="weight")
     rrf_search_parser.add_argument("--limit", type=int, default=5)
     rrf_search_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Query enhancement method")
-    rrf_search_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch"])
+    rrf_search_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"])
     args = parser.parse_args()
 
     match args.command:
@@ -47,6 +47,12 @@ def main():
                     print()
                 elif args.rerank_method == "batch":
                     print(f"Rerank Rank: {i}")
+                    print(f"RRF Score: {res['rrf_score']:.3f}")
+                    print(f"BM25 Rank: {res['bm25_rank']}, Semantic Rank: {res['semantic_rank']}")
+                    print(f"{res['document']["description"]}")
+                    print()
+                elif args.rerank_method == "cross_encoder":
+                    print(f"Cross Encoder Score: {res["cross_encoder_score"]:.3f}")
                     print(f"RRF Score: {res['rrf_score']:.3f}")
                     print(f"BM25 Rank: {res['bm25_rank']}, Semantic Rank: {res['semantic_rank']}")
                     print(f"{res['document']["description"]}")
