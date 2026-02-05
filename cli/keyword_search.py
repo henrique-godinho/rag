@@ -70,6 +70,8 @@ class InvertedIndex:
         if len(tokens) != 1:
             raise Exception("invalid term length for bm25")
         token = tokens[0]
+        if token not in self.index:
+            return 0
         bm25 = math.log((len(self.docmap) - len(self.index[token]) + 0.5) / (len(self.index[token]) + 0.5) +1)
         return bm25
         

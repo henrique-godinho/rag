@@ -177,7 +177,7 @@ def rrf_search_command(query, k, limit, enhance, rerank):
                 results.sort(key=lambda x: x["cross_encoder_score"], reverse=True)
                 return results[:limit]
                 
-                    
+                     
     results = hs.rrf_search(search_query, k, limit)
 
     return results
