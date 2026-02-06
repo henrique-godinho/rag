@@ -108,3 +108,27 @@ def rerank_llm(query, results, option):
                     """
             response = client.models.generate_content(model=model, contents=prompt)
             return response.text
+
+def evaluate_llm(query, results):
+    prompt = f"""Rate how relevant each result is to this query on a 0-3 scale:
+
+                Query: "{query}"
+
+                Results:
+                {chr(10).join(results)}
+
+                Scale:
+                - 3: Highly relevant
+                - 2: Relevant
+                - 1: Marginally relevant
+                - 0: Not relevant
+
+                Do NOT give any numbers out than 0, 1, 2, or 3.
+
+                Return ONLY the scores in the same order you were given the documents. Return a valid JSON list, nothing else.
+                Do not include any introductionary sentences or any text summarizing your thought process. Simply the json with the socres.
+                For example:
+
+                [2, 0, 3, 2, 0, 1]"""
+    response = client.models.generate_content(model=model, contents=prompt)
+    return response.text

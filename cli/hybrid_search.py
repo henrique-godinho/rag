@@ -2,7 +2,7 @@ import os
 from keyword_search import InvertedIndex
 from semantic_search import ChunkedSemanticSearch
 import json
-from test_gemini import enhance_llm, rerank_llm
+from test_gemini import enhance_llm, rerank_llm, evaluate_llm
 from sentence_transformers import CrossEncoder
 
 class HybridSearch:
@@ -129,7 +129,7 @@ class HybridSearch:
         return search_results[:limit]
 
 
-def rrf_search_command(query, k, limit, enhance, rerank):
+def rrf_search_command(query, k, limit, enhance, rerank, evaluate):
     documents = []
     with open("data/movies.json") as f:
         movies = json.load(f)
@@ -141,6 +141,7 @@ def rrf_search_command(query, k, limit, enhance, rerank):
     if enhance:
         response = enhance_llm(query, enhance)
         print(f"Enhanced query ({enhance}): '{query}' -> '{response.text}'\n")
+        print("-" * 30)
         search_query = response.text
     
     if rerank:
@@ -176,7 +177,22 @@ def rrf_search_command(query, k, limit, enhance, rerank):
                     res["cross_encoder_score"] = scores[i]
                 results.sort(key=lambda x: x["cross_encoder_score"], reverse=True)
                 return results[:limit]
-                
+    if evaluate:
+        results = hs.rrf_search(search_query, k, limit)
+        formatted_results = []
+        for res in results:
+            formatted_results.append(
+                f'title: {res["title"]} id: {res["id"]}, description: {res["document"]["description"]}'
+            )
+        
+        llm_eval = json.loads(evaluate_llm(search_query, formatted_results))
+        if len(llm_eval) != len(results):
+            raise ValueError("LLM returned wrong number of scores")
+        for i, res in enumerate(results):
+            res["llm_eval"] = llm_eval[i]
+        
+        return results
+
                      
     results = hs.rrf_search(search_query, k, limit)
 

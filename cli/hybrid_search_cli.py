@@ -20,6 +20,7 @@ def main():
     rrf_search_parser.add_argument("--limit", type=int, default=5)
     rrf_search_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Query enhancement method")
     rrf_search_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"])
+    rrf_search_parser.add_argument("--evaluate", action="store_true")
     args = parser.parse_args()
 
     match args.command:
@@ -36,33 +37,38 @@ def main():
                 print(f"   {res['document'][:100]}...")
                 print()
         case "rrf-search":
-            result = rrf_search_command(args.query, args.k, args.limit, args.enhance, args.rerank_method)
+            result = rrf_search_command(args.query, args.k, args.limit, args.enhance, args.rerank_method, args.evaluate)
             for i, res in enumerate(result, 1):
-                print(f"{i}. {res['title']}")
                 if args.rerank_method == "individual":
+                    print(f"{i}. {res['title']}")
                     print(f"Rerank Score: {res["rerank_score"]:.3f}/10")
                     print(f"RRF Score: {res['rrf_score']:.3f}")
                     print(f"BM25 Rank: {res['bm25_rank']}, Semantic Rank: {res['semantic_rank']}")
                     print(f"{res['document']}")
                     print()
                 elif args.rerank_method == "batch":
+                    print(f"{i}. {res['title']}")
                     print(f"Rerank Rank: {i}")
                     print(f"RRF Score: {res['rrf_score']:.3f}")
                     print(f"BM25 Rank: {res['bm25_rank']}, Semantic Rank: {res['semantic_rank']}")
                     print(f"{res['document']["description"]}")
                     print()
                 elif args.rerank_method == "cross_encoder":
+                    print(f"{i}. {res['title']}")
                     print(f"Cross Encoder Score: {res["cross_encoder_score"]:.3f}")
                     print(f"RRF Score: {res['rrf_score']:.3f}")
                     print(f"BM25 Rank: {res['bm25_rank']}, Semantic Rank: {res['semantic_rank']}")
                     print(f"{res['document']["description"]}")
                     print()
+                elif args.evaluate:
+                    print(f"{i}. {res['title']}")
+                    print(f"{i}. {res['title']}: {res["llm_eval"]}/3")
                 else:
+                    print(f"{i}. {res['title']}")
                     print(f"RRF Score: {res['rrf_score']:.3f}")
                     print(f"BM25 Rank: {res['bm25_rank']}, Semantic Rank: {res['semantic_rank']}")
-                    print(f"{res['document']}")
+                    print(f"{res['document']["description"]}")
                     print()
-
         case _:
             parser.print_help()
 
