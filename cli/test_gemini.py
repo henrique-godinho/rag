@@ -8,6 +8,11 @@ api_key = os.environ.get("KEY")
 client = genai.Client(api_key=api_key)
 model = "gemini-2.5-flash"
 
+
+def get_response_from_llm(model, prompt):
+    response = client.models.generate_content(model=model, contents=prompt)
+    return response.text
+
 def enhance_llm(query, option):
     match option:
         case "spell":
@@ -19,8 +24,7 @@ def enhance_llm(query, option):
 
                 If no errors, return the original query.
                 Corrected:"""
-            response = client.models.generate_content(model=model, contents=prompt)
-            return response
+            return get_response_from_llm(model, prompt)
         
         case "rewrite":
             prompt = f"""Rewrite this movie search query to be more specific and searchable.
@@ -41,8 +45,7 @@ def enhance_llm(query, option):
                     - "scary movie with bear from few years ago" -> "bear horror movie 2015-2020"
 
                     Rewritten query:"""
-            response = client.models.generate_content(model=model, contents=prompt)
-            return response
+            return get_response_from_llm(model, prompt)
         
         case "expand":
             prompt = f"""Expand this movie search query with related terms.
@@ -59,8 +62,7 @@ def enhance_llm(query, option):
 
                     Query: "{query}"
                     """
-            response = client.models.generate_content(model=model, contents=prompt)
-            return response
+            return get_response_from_llm(model, prompt)
 
 def rerank_llm(query, results, option):
     match option:
@@ -106,8 +108,7 @@ def rerank_llm(query, results, option):
 
                     [75, 12, 34, 2, 1]
                     """
-            response = client.models.generate_content(model=model, contents=prompt)
-            return response.text
+            return get_response_from_llm(model, prompt)
 
 def evaluate_llm(query, results):
     prompt = f"""Rate how relevant each result is to this query on a 0-3 scale:
@@ -130,11 +131,10 @@ def evaluate_llm(query, results):
                 For example:
 
                 [2, 0, 3, 2, 0, 1]"""
-    response = client.models.generate_content(model=model, contents=prompt)
-    return response.text
+    return get_response_from_llm(model, prompt)
 
 def augment_llm(query, docs):
-    prompt = prompt = f"""Answer the question or provide information based on the provided documents. This should be tailored to Hoopla users. Hoopla is a movie streaming service.
+    prompt = f"""Answer the question or provide information based on the provided documents. This should be tailored to Hoopla users. Hoopla is a movie streaming service.
 
                         Query: {query}
 
@@ -142,5 +142,58 @@ def augment_llm(query, docs):
                         {docs}
 
                         Provide a comprehensive answer that addresses the query:"""
-    response = client.models.generate_content(model=model, contents=prompt)
-    return response.text
+    return get_response_from_llm(model, prompt)
+
+def summarize_llm(query, results):
+    prompt = f"""
+            Provide information useful to this query by synthesizing information from multiple search results in detail.
+            The goal is to provide comprehensive information so that users know what their options are.
+            Your response should be information-dense and concise, with several key pieces of information about the genre, plot, etc. of each movie.
+            This should be tailored to Hoopla users. Hoopla is a movie streaming service.
+            Query: {query}
+            Search Results:
+            {results}
+            Provide a comprehensive 3–4 sentence answer that combines information from multiple sources:
+            """
+    return get_response_from_llm(model, prompt)
+
+def citations_llm(query, documents):
+    prompt = f"""Answer the question or provide information based on the provided documents.
+
+            This should be tailored to Hoopla users. Hoopla is a movie streaming service.
+
+            If not enough information is available to give a good answer, say so but give as good of an answer as you can while citing the sources you have.
+
+            Query: {query}
+
+            Documents:
+            {documents}
+
+            Instructions:
+            - Provide a comprehensive answer that addresses the query
+            - Cite sources using [1], [2], etc. format when referencing information
+            - If sources disagree, mention the different viewpoints
+            - If the answer isn't in the documents, say "I don't have enough information"
+            - Be direct and informative
+
+            Answer:"""
+    return get_response_from_llm(model, prompt)
+
+def question_llm(question, context):
+    prompt = f"""Answer the user's question based on the provided movies that are available on Hoopla.
+
+            This should be tailored to Hoopla users. Hoopla is a movie streaming service.
+
+            Question: {question}
+
+            Documents:
+            {context}
+
+            Instructions:
+            - Answer questions directly and concisely
+            - Be casual and conversational
+            - Don't be cringe or hype-y
+            - Talk like a normal person would in a chat conversation
+
+            Answer:"""
+    return get_response_from_llm(model, prompt)
