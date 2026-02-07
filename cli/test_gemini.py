@@ -132,3 +132,15 @@ def evaluate_llm(query, results):
                 [2, 0, 3, 2, 0, 1]"""
     response = client.models.generate_content(model=model, contents=prompt)
     return response.text
+
+def augment_llm(query, docs):
+    prompt = prompt = f"""Answer the question or provide information based on the provided documents. This should be tailored to Hoopla users. Hoopla is a movie streaming service.
+
+                        Query: {query}
+
+                        Documents:
+                        {docs}
+
+                        Provide a comprehensive answer that addresses the query:"""
+    response = client.models.generate_content(model=model, contents=prompt)
+    return response.text
