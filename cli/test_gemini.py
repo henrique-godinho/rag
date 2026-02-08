@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 import time
 
 load_dotenv()
@@ -197,3 +198,18 @@ def question_llm(question, context):
 
             Answer:"""
     return get_response_from_llm(model, prompt)
+
+def describe_image_llm(img, mime, query):
+    prompt = """Given the included image and text query, rewrite the text query to improve search results from a movie database. Make sure to:
+            - Synthesize visual and textual information
+            - Focus on movie-specific details (actors, scenes, style, etc.)
+            - Return only the rewritten query, without any additional commentary
+
+            """
+    parts = [
+        prompt,
+        types.Part.from_bytes(data=img, mime_type=mime),
+        query.strip(),
+    ]
+    response = client.models.generate_content(model=model, contents=parts)
+    return response
